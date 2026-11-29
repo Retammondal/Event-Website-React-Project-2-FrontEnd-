@@ -1,4 +1,6 @@
 import { useEventFilters } from "@/hooks/useEventFilters";
+import axios from "axios";
+import { useEffect, useMemo, useState } from "react";
 
 // ! Currently if i select in-person -- it calls the api and show --> but we need to make it url (website.com/explore&format=in-person)
 // ? How to do that? --> update the url using URLSearchParams and useSearchParams
@@ -7,10 +9,14 @@ import { useEventFilters } from "@/hooks/useEventFilters";
 // Solution : Button use in ActiveFormat which will get infor from search
 
 export default function EventFilterBar() {
-    const {updateParams,searchParams, filters} = useEventFilters();
+    const { updateParams, filters } = useEventFilters();
 
-    const activeFormat = searchParams.get("format") || filters.format
-    const activeEntry = searchParams.get('isPaid') || String(filters.isPaid)
+    const [categories, setCategories] = useState([])
+    const [isCategoriesLoading, setIsCategoriesLoading] = useState(true)
+
+    const activeFormat = filters.format
+    const activeEntry = String(filters.isPaid)
+    const activeCategory = filters.category
 
 
     // * This Function is to take Format Entries and pass in Slice Storage(Redux React) + Update in Params
@@ -21,6 +27,33 @@ export default function EventFilterBar() {
     function handleEntry(entry) {
         updateParams({ isPaid: entry })
     }
+    function handleCategories(entry) {
+        updateParams({ category: entry })
+    }
+
+    // * Categories Fetch and Load to useState
+    async function fetchCategories() {
+        setIsCategoriesLoading(true)
+        // For the Categories Options Loading
+        try {
+            let { data: { data } } = await axios.get("https://eventsphere-server-mfdb.onrender.com/api/categories")
+            setCategories(data)
+        }
+        catch (error) {
+        }
+        setIsCategoriesLoading(false)
+    }
+
+    useEffect(() => {
+        fetchCategories()
+    }, [])
+
+    // Why the UseMemo; otherwise everytime the categories total will be recalculate on every render which we dont need
+    const totalCategories = useMemo(() => {
+        return categories.reduce((acc, val) => {
+            return acc + val.eventCount || 0
+        }, 0)
+    }, [categories])
 
     return (
         <div className="space-y-4">
@@ -134,73 +167,53 @@ export default function EventFilterBar() {
                 {/* All Disciplines Pill */}
                 <button
                     type="button"
-                    className="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer flex items-center gap-1.5 bg-[#1a1a1a] text-white shadow-sm"
+                    onClick={() => handleCategories("")}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer flex items-center gap-1.5 ${activeCategory === ""
+                        ? "bg-stone-800 text-white border-stone-800"
+                        : "bg-white border-[#DDD9CE] text-stone-600 hover:bg-stone-50"
+                        }`}
                 >
-                    <span>All Disciplines</span>
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-white/20 text-white">
-                        42
-                    </span>
+                    <span>All Categories</span>
+                    {!isCategoriesLoading && (
+                        <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-stone-100 text-stone-500 ${activeCategory === ""
+                            ? "bg-white/20 text-white"
+                            : "bg-stone-100 text-stone-600"
+                            }`}>
+                            {totalCategories}
+                        </span>
+                    )}
                 </button>
 
-                <button
-                    type="button"
-                    className="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer flex items-center gap-1.5 bg-white hover:bg-stone-100 text-stone-600 border border-[#E2DFD4]"
-                >
-                    <span>Technology & AI</span>
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-stone-100 text-stone-500">
-                        14
-                    </span>
-                </button>
+                {isCategoriesLoading
+                    ? [...Array(5)].map((_, i) => (
+                        <div
+                            key={i}
+                            className="h-8 w-24 rounded-full bg-stone-200 animate-pulse shrink-0"
+                        />
+                    ))
+                    : categories.map((cat) => (
+                        <button
+                            key={cat._id || cat.id}
+                            type="button"
+                            onClick={() => updateParams({ category: cat.name })}
+                            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer flex items-center gap-1.5 ${activeCategory === cat.name
+                                    ? "bg-stone-800 text-white border-stone-800"
+                                    : "bg-white border-[#DDD9CE] text-stone-600 hover:bg-stone-50"
+                                }`}
+                        >
+                            <span>{cat.name}</span>
+                            <span
+                                className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-stone-100 text-stone-500 ${activeCategory === cat.name
+                                        ? "bg-white/20 text-white"
+                                        : "bg-stone-100 text-stone-600"
+                                    }`}
+                            >
+                                {cat.eventCount || 0}
+                            </span>
+                        </button>
+                    ))}
 
-                <button
-                    type="button"
-                    className="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer flex items-center gap-1.5 bg-white hover:bg-stone-100 text-stone-600 border border-[#E2DFD4]"
-                >
-                    <span>Live Music & Concerts</span>
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-stone-100 text-stone-500">
-                        9
-                    </span>
-                </button>
 
-                <button
-                    type="button"
-                    className="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer flex items-center gap-1.5 bg-white hover:bg-stone-100 text-stone-600 border border-[#E2DFD4]"
-                >
-                    <span>Startups & Venture Capital</span>
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-stone-100 text-stone-500">
-                        8
-                    </span>
-                </button>
-
-                <button
-                    type="button"
-                    className="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer flex items-center gap-1.5 bg-white hover:bg-stone-100 text-stone-600 border border-[#E2DFD4]"
-                >
-                    <span>Fitness & Marathons</span>
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-stone-100 text-stone-500">
-                        5
-                    </span>
-                </button>
-
-                <button
-                    type="button"
-                    className="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer flex items-center gap-1.5 bg-white hover:bg-stone-100 text-stone-600 border border-[#E2DFD4]"
-                >
-                    <span>Arts & Culture</span>
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-stone-100 text-stone-500">
-                        4
-                    </span>
-                </button>
-
-                <button
-                    type="button"
-                    className="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-150 cursor-pointer flex items-center gap-1.5 bg-white hover:bg-stone-100 text-stone-600 border border-[#E2DFD4]"
-                >
-                    <span>Workshops & Masterclasses</span>
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-stone-100 text-stone-500">
-                        2
-                    </span>
-                </button>
             </div>
 
             {/* Format & Pricing Pills */}
@@ -223,7 +236,7 @@ export default function EventFilterBar() {
                         </button>
                     ))}
                 </div>
-                
+
                 {/* Entry Price Filter (Free/Paid) */}
                 <div className="flex items-center gap-2">
                     <span className="font-semibold text-stone-700">Entry:</span>
@@ -231,8 +244,8 @@ export default function EventFilterBar() {
                         type="button"
                         onClick={() => handleEntry("")}
                         className={`px-2.5 py-1 rounded-lg border text-xs font-medium transition-all cursor-pointer ${activeEntry === "" || null
-                                ? "bg-stone-800 text-white border-stone-800"
-                                : "bg-white border-[#DDD9CE] text-stone-600"
+                            ? "bg-stone-800 text-white border-stone-800"
+                            : "bg-white border-[#DDD9CE] text-stone-600"
                             }`}
                     >
                         All
@@ -241,8 +254,8 @@ export default function EventFilterBar() {
                         type="button"
                         onClick={() => handleEntry(false)}          // isPaid = false (Why? Backend needs like that data)
                         className={`px-2.5 py-1 rounded-lg border text-xs font-medium transition-all cursor-pointer ${activeEntry === "false"
-                                ? "bg-emerald-700 text-white border-emerald-700"
-                                : "bg-white border-[#DDD9CE] text-stone-600 hover:bg-stone-50"
+                            ? "bg-emerald-700 text-white border-emerald-700"
+                            : "bg-white border-[#DDD9CE] text-stone-600 hover:bg-stone-50"
                             }`}                    >
                         Free
                     </button>
@@ -250,8 +263,8 @@ export default function EventFilterBar() {
                         type="button"
                         onClick={() => handleEntry(true)}           // isPaid = true
                         className={`px-2.5 py-1 rounded-lg border text-xs font-medium transition-all cursor-pointer ${activeEntry === "true"
-                                ? "bg-stone-800 text-white border-stone-800"
-                                : "bg-white border-[#DDD9CE] text-stone-600 hover:bg-stone-50"
+                            ? "bg-stone-800 text-white border-stone-800"
+                            : "bg-white border-[#DDD9CE] text-stone-600 hover:bg-stone-50"
                             }`}
                     >
                         Paid

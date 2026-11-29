@@ -18,7 +18,8 @@ export function useEventFilters() {
     const filters = useMemo (() => {
         return {
             format : searchParams.get("format") || "",
-            isPaid : searchParams.get("isPaid") === "true" ? true : searchParams.get("isPaid") === "false" ? false : ""}
+            isPaid : searchParams.get("isPaid") === "true" ? true : searchParams.get("isPaid") === "false" ? false : "",
+            category : searchParams.get("category") || ""}
             // Here as we are getting data from URL it will always be string no Problem
     }, [searchParams])
 
@@ -46,6 +47,10 @@ export function useEventFilters() {
 
         if (filters.isPaid !== "") {
             params.set("isPaid", String(filters.isPaid))
+        }
+
+        if (filters.category){
+            params.set("category", filters.category)
         }
         return params.toString();
     }

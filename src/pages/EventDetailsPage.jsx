@@ -2,7 +2,6 @@ import { handleFavorite } from '@/components/events/EventCard';
 import EventReviewSection from '@/components/events/EventReviewSection';
 import api from '@/lib/axios';
 import { formatEventDate, formatEventTimeRange, formatPrice, getDaysRemaining } from '@/lib/utils';
-import axios from 'axios';
 import { ArrowLeft, ArrowLeftSquare, Bookmark, Calendar, Check, Clock, MapPin, Share2, ShieldCheck, Sparkles, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -17,46 +16,48 @@ const Modes = {
 
 // ! How to use Toast Notification?
 // * Solution : External Package = Sonner
-// Use Toast in APp Component and we can use it from anywhere
+// * Use Toast in App Component and we can use it from anywhere
 
 export default function EventDetailsPage() {
-    const { slug } = useParams();
-    // console.log(slug);                   --> WIll give the :slug if had in the Route
+    const { slug } = useParams();                           // (/events/:slug)--> WIll give the :slug if had in the Route
 
-    const [isLoading, setIsLoading] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);      // For Loading Animation..
     const [event, setEvent] = useState({});                 // events is taking all the Fetch data of that Event
-    const [reviews, setReviews] = useState([])
+    const [reviews, setReviews] = useState([])              // set all the Reviews Data
 
-    const dispatch = useDispatch();
-    const isFavorite = useSelector((state) => state.favorites.items.some(                // if got give True; otherwise give False
-        (e) => (e.id || e._id) === (event.id || event._id)
+    const dispatch = useDispatch();                         // Dispatch is to Supply Data to 'Slice(Redux React)'
+    const isFavorite = useSelector((state) => state.favorites.items.some(                // If that item is in Favorite List -- it will be present in
+        (e) => (e.id || e._id) === (event.id || event._id)                               // favoriteSlice --> If it present here == True/False
     ))
 
-    useEffect(() => {
-        async function fetchEvent() {
-            setIsLoading(true)
-            // For the Home Page Carousal Loading
-            try {
-                let {data} = await api.get(`/api/events/${slug}`)
-                console.log(data);
-                setEvent(data)
+    // Function To Fetch Event & Review and load in UseState
+    async function fetchEvent() {
+        setIsLoading(true)
+        try {
+            let { data } = await api.get(`/api/events/${slug}`)
+            // console.log(data);
+            setEvent(data)
 
-                // For the Reviews 
-                let {data : reviews} = await api.get(`/api/events/${data.id || data._id}/reviews`)
-                setReviews(reviews)
-            }
-            catch (error) {
-
-            }
-            setIsLoading(false)
+            // For the Reviews 
+            let { data: reviews } = await api.get(`/api/events/${data.id || data._id}/reviews`)
+            setReviews(reviews)
         }
+        catch (error) {
+
+        }
+        setIsLoading(false)
+    }
+
+    // Load the Event Details and Reviews in First Load
+    useEffect(() => {
         fetchEvent();
     }, [])
 
+    // Handling the Share button (Copy to Clipboard)
     function handleShare() {
         // ! How to handle Share Button?
         // ! How to access the Clipboard? --> navigator.clipboard
-        // How to add text copied to clipboard --> navigator.clipboard.writeText(...)
+        // * How to add text copied to clipboard --> navigator.clipboard.writeText(...)
         // ! How to access Current Url Link? --> window.location.href
         navigator.clipboard.writeText(window.location.href)
         toast.success("URL Copied")
@@ -79,9 +80,10 @@ export default function EventDetailsPage() {
             </div>
         )
     }
+
     return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 pb-24">
-            {/* Back button */}
+            {/* Back button + Share + Saved */}
             <div className="flex items-center justify-between">
                 <Link
                     to="/explore"
@@ -100,13 +102,14 @@ export default function EventDetailsPage() {
                         <Share2 className='w-4 h-4' />
                         <span>Share</span>
                     </button>
-
+                    
+                    {/* HandleFavorite Function is been imported from EventCard Page  */}
                     <button
                         type="button"
                         onClick={(e) => handleFavorite(e, event, dispatch, isFavorite)}
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium transition-all cursor-pointer ${isFavorite
-                                ? "bg-orange-50 border-orange-200 text-[#E65100]"
-                                : "bg-white border-[#DDD9CE] hover:bg-stone-50 text-stone-700"
+                            ? "bg-orange-50 border-orange-200 text-[#E65100]"
+                            : "bg-white border-[#DDD9CE] hover:bg-stone-50 text-stone-700"
                             }`}
                     >
                         <Bookmark
@@ -118,13 +121,13 @@ export default function EventDetailsPage() {
             </div>
 
             {/* Hero Banner Image */}
-            <div className="relative rounded-3xl overflow-hidden aspect-16/8 max-h-[460px] shadow-subtle border border-[#EBE8DF]">
+            <div className="relative rounded-3xl overflow-hidden aspect-16/8 max-h-115 shadow-subtle border border-[#EBE8DF]">
                 <img
                     src={event?.image}
                     alt={event?.title}
                     className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/30 to-transparent" />
 
                 <div className="absolute bottom-6 left-6 right-6 text-white space-y-2">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -282,6 +285,7 @@ export default function EventDetailsPage() {
                                 </span>
                             </div>
                             <div className="w-full h-2 bg-stone-100 rounded-full overflow-hidden">
+                                {/* For the Line Bar we are using css style=80% -- 80 has to be calculated by logic */}
                                 <div
                                     className="h-full bg-[#E65100] rounded-full transition-all"
                                     style={{ width: `${Math.round((event?.registeredCount * 100 / event?.capacity))}%` }}

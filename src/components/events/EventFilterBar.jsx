@@ -1,8 +1,4 @@
-import { setFormat, setEntry } from "@/store/slices/filterSlice";
-import { format } from "date-fns";
-import { useEffect } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { useParams, useSearchParams } from "react-router";
+import { useEventFilters } from "@/hooks/useEventFilters";
 
 // ! Currently if i select in-person -- it calls the api and show --> but we need to make it url (website.com/explore&format=in-person)
 // ? How to do that? --> update the url using URLSearchParams and useSearchParams
@@ -11,32 +7,18 @@ import { useParams, useSearchParams } from "react-router";
 // Solution : Button use in ActiveFormat which will get infor from search
 
 export default function EventFilterBar() {
-    const dispatch = useDispatch()
-    const filters = useSelector((state) => state.filters)
+    const {updateParams,searchParams, filters} = useEventFilters();
 
-    const [searchParams, setSearchParams] = useSearchParams();
     const activeFormat = searchParams.get("format") || filters.format
     const activeEntry = searchParams.get('isPaid') || String(filters.isPaid)
-    // console.log(activeEntry);
 
-    function updateParams(updates) {
-        const params = new URLSearchParams(searchParams);
-        Object.entries(updates).forEach(([key, value]) => {
-            if (value !== undefined && value !== "" && value !== null) {
-                params.set(key, String(value))                 // why string; as we are passing boolean...
-            } else {
-                params.delete(key)
-            }
-        })
-        setSearchParams(params)
-    }
 
+    // * This Function is to take Format Entries and pass in Slice Storage(Redux React) + Update in Params
     function handleFormatChange(format) {
-        dispatch(setFormat(format))
         updateParams({ format: format })
     }
+    // * This Function is to take isPaid Entries and pass in Slice Storage(Redux React) + Update in Params
     function handleEntry(entry) {
-        dispatch(setEntry(entry));
         updateParams({ isPaid: entry })
     }
 
@@ -223,6 +205,8 @@ export default function EventFilterBar() {
 
             {/* Format & Pricing Pills */}
             <div className="flex items-center justify-between text-xs text-stone-500 flex-wrap gap-2 pt-1">
+
+                {/* Formats Filter  */}
                 <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-semibold text-stone-700">Format:</span>
                     {["", "in-person", "online", "hybrid"].map((f, i) => (
@@ -239,7 +223,8 @@ export default function EventFilterBar() {
                         </button>
                     ))}
                 </div>
-
+                
+                {/* Entry Price Filter (Free/Paid) */}
                 <div className="flex items-center gap-2">
                     <span className="font-semibold text-stone-700">Entry:</span>
                     <button

@@ -31,35 +31,36 @@ function getCategoryIconComponent(category) {
 function getCategoryColor(i) {
   const colors = [
     {
-      icon: "bg-orange-50 text-[#E65100] border-orange-200 group-hover:bg-[#E65100] group-hover:text-white",
+      icon: "bg-orange-50 text-[#E65100] border-orange-200 group-hover:bg-[#E65100] group-hover:border-[#E65100] group-hover:text-white",
       text: "group-hover:text-[#E65100]",
     },
     {
-      icon: "bg-blue-50 text-blue-700 border-blue-200 group-hover:bg-blue-600 group-hover:text-white",
+      icon: "bg-blue-50 text-blue-700 border-blue-200 group-hover:bg-blue-600 group-hover:border-blue-600 group-hover:text-white",
       text: "group-hover:text-blue-600",
     },
     {
-      icon: "bg-emerald-50 text-emerald-700 border-emerald-200 group-hover:bg-emerald-600 group-hover:text-white",
+      icon: "bg-emerald-50 text-emerald-700 border-emerald-200 group-hover:bg-emerald-600 group-hover:border-emerald-600 group-hover:text-white",
       text: "group-hover:text-emerald-600",
     },
     {
-      icon: "bg-purple-50 text-purple-700 border-purple-200 group-hover:bg-purple-600 group-hover:text-white",
+      icon: "bg-purple-50 text-purple-700 border-purple-200 group-hover:bg-purple-600 group-hover:border-purple-600 group-hover:text-white",
       text: "group-hover:text-purple-600",
     },
     {
-      icon: "bg-rose-50 text-rose-700 border-rose-200 group-hover:bg-rose-600 group-hover:text-white",
+      icon: "bg-rose-50 text-rose-700 border-rose-200 group-hover:bg-rose-600 group-hover:border-rose-600 group-hover:text-white",
       text: "group-hover:text-rose-600",
     },
     {
-      icon: "bg-amber-50 text-amber-700 border-amber-200 group-hover:bg-amber-600 group-hover:text-white",
+      icon: "bg-amber-50 text-amber-700 border-amber-200 group-hover:bg-amber-600 group-hover:border-amber-600 group-hover:text-white",
       text: "group-hover:text-amber-600",
     },
   ];
   // return colors[i];
   // ! Problem : if colors has 4 items but more than 4 elements coming then colors will not show....
   // SOlution : using remainder i have 4 but if we give 6 -- 4%6 = 2 --> it will kinda be repeating ...
-  return colors[i % colors.length]
+  return colors[i % colors.length];
 }
+
 // Cities Details...we can add Cities later on...this data can be came from backend also...but here we are including in frontend
 const HUB_CITIES = [
   {
@@ -87,47 +88,45 @@ const HUB_CITIES = [
 
 function HomePage() {
 
-  const [isLoading, setIsLoading] = useState(false);
-  const [events, setEvents] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);                // For the Home Page Carousal Loading
+  const [events, setEvents] = useState([]);                         // For Carousal Events
   const [categories, setCategories] = useState([]);                 // For Categories
-  const [trendingEvents, setTrendingEvents] = useState([])          // Trending Events in Homepage
+  const [trendingEvents, setTrendingEvents] = useState([])          // Trending Events in Homepage (Upcoming Gatherings)
 
   useEffect(() => {
+    // * Function to Fetch all the HomePage Datas
+    //  With UseEffect we are loading the Fetch API to the 'events' and directly passing it as a prop into Emla Carousal && it automatically taking it
     async function loadHomePage() {
       setIsLoading(true)
-      // For the Home Page Carousal Loading
+
+      // Fetching Carousal Events Data
       try {
-        let { data: { data } } = await axios.get("https://eventsphere-server-mfdb.onrender.com/api/events/featured")
-        console.log(data);
+        let { data: { data } } = await axios.get("https://eventsphere-server-mfdb.onrender.com/api/events/featured")      // [{},{},......]
         setEvents(data)
       }
       catch (error) {
-
       }
+
       // For the Categories Options Loading
       try {
         let { data: { data } } = await axios.get("https://eventsphere-server-mfdb.onrender.com/api/categories")
-        console.log(data);                      // [{},{},......]
         setCategories(data)
       }
       catch (error) {
-
       }
+
       // For the Trending Events in the Home Page
       try {
         let { data: { data } } = await axios.get("https://eventsphere-server-mfdb.onrender.com/api/events?limit=8&sort=startDate&order=asc")
-        console.log(data);                      // [{},{},......]
         setTrendingEvents(data)
       }
       catch (error) {
-
       }
 
       setIsLoading(false)
     }
     loadHomePage();
   }, [])
-  // * With UseEffect we are loading the Fetch API to the 'events' and directly passing it as a prop into Emla Carousal && it automatically taking it
 
   return (
     <div className="space-y-16 pb-20">
@@ -191,6 +190,7 @@ function HomePage() {
           </Link>
         </div>
 
+        {/* Carousal Section ; First there will be Skeleton effect then carousal will be show  */}
         {isLoading ? (
           <div className='aspect-21/9 rounded-3xl bg-[#EBE8DF]/50 animate-pulse' />
         ) : (
@@ -200,7 +200,6 @@ function HomePage() {
 
       {/* Category Grid */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
-
 
         <div>
           <h2 className="text-xl font-bold text-stone-900 tracking-tight">Browse by Discipline</h2>
@@ -234,13 +233,13 @@ function HomePage() {
                   <Link
                     key={c._id}
                     to="/explore"
-                    className="p-4 rounded-2xl bg-white border border-[#EBE8DF] hover:border-[#D5D0C2] hover:shadow-subtle transition-all duration-200 group flex flex-col justify-between"
+                    className="p-4 rounded-2xl bg-white border border-[#EBE8DF] hover:border-[#D5D0C2] hover:shadow-subtle transition-[border-color,box-shadow] duration-200 group flex flex-col justify-between"
                   >
-                    <div className={`w-10 h-10 rounded-xl border flex items-center justify-center mb-3 transition-all duration-200 ${color?.icon}`}>
+                    <div className={`w-10 h-10 rounded-xl border flex items-center justify-center mb-3 transition-colors duration-200 ${color?.icon}`}>
                       <Icon />
                     </div>
                     <div>
-                      <p className={`text-xs font-bold text-stone-900 leading-snug group-hover:text-[#E65100] transition-colors ${color?.text}`}>
+                      <p className={`text-xs font-bold text-stone-900 leading-snug transition-colors duration-200 ${color?.text}`}>
                         {c.name}
                       </p>
                       <p className="text-[11px] text-stone-400 mt-0.5">{c.eventCount} Events</p>
@@ -274,20 +273,24 @@ function HomePage() {
           </Link>
         </div>
 
-        { isLoading ? (
+        {isLoading ? (
           <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6'>
-            {[...Array(8)].map((_,i)=>(
-              <Skeleton key={i}/>
+            {/*//* [...Array(8)].map((_, i) => ...) is a standard React pattern for looping 8 times 
+              //*  `Array(8)` creates 8 uniterable empty slots that `.map()` skips, 
+              //* while `[...Array(8)]` spreads them into actual `undefined` elements so `.map()` can execute 8 times. */}
+
+            {[...Array(8)].map((_, i) => (
+              <Skeleton key={i} />
             ))}
           </div>
         ) :
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {
-            trendingEvents.map((e) => (
-              <EventCard key={e._id} event = {e}/>
-            ))
-          }
-        </div>}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {
+              trendingEvents.map((e) => (
+                <EventCard key={e._id} event={e} />
+              ))
+            }
+          </div>}
       </section>
 
       {/* City Hubs Spotlight */}
@@ -298,30 +301,30 @@ function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {
-          HUB_CITIES.map((c,index)=>(
-          <Link
-            key={index}
-            to="/explore"
-            className="group relative rounded-2xl overflow-hidden aspect-4/3 bg-stone-900 shadow-subtle border border-[#EBE8DF]"
-          >
-            <img
-              src={c.img}
-              alt={c.name}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-75"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-            <div className="absolute bottom-4 left-4 right-4 text-white">
-              <div className="flex items-center gap-1.5 text-orange-400 text-xs font-semibold">
-                <MapPin/>
-                <span>{c.name}</span>
-              </div>
-              <p className="text-xs text-stone-300 font-medium mt-0.5">{c.label}</p>
-            </div>
-          </Link>
+          {
+            HUB_CITIES.map((c, index) => (
+              <Link
+                key={index}
+                to="/explore"
+                className="group relative rounded-2xl overflow-hidden aspect-4/3 bg-stone-900 shadow-subtle border border-[#EBE8DF]"
+              >
+                <img
+                  src={c.img}
+                  alt={c.name}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-75"
+                />
+                <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent" />
+                <div className="absolute bottom-4 left-4 right-4 text-white">
+                  <div className="flex items-center gap-1.5 text-orange-400 text-xs font-semibold">
+                    <MapPin />
+                    <span>{c.name}</span>
+                  </div>
+                  <p className="text-xs text-stone-300 font-medium mt-0.5">{c.label}</p>
+                </div>
+              </Link>
 
-          ))
-        }
+            ))
+          }
         </div>
       </section>
 
@@ -362,7 +365,7 @@ function HomePage() {
 
 export default HomePage
 
-// ! Problem : In Categories something is problematic hovering somehow feeling rendering two times
+
 
 // ! Problem : When Categories loading need to give some Effect when data not came from Backend?
 // Solution : Shimmer/Skeleton Effect : loading skeleton animation that mimics layout of content while data is loading 

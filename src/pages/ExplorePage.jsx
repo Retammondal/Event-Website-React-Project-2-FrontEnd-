@@ -4,10 +4,8 @@ import api from '@/lib/axios';
 import { useInView } from 'react-intersection-observer';
 
 import { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
 import EventFilterBar from '@/components/events/EventFilterBar';
-import { useDispatch, useSelector } from 'react-redux';
-import { setEntry, setFormat } from '@/store/slices/filterSlice';
+import { useEventFilters } from '@/hooks/useEventFilters';
 
 export default function ExplorePage() {
 
@@ -16,9 +14,7 @@ export default function ExplorePage() {
     const [isLoadingMore, setIsLoadingMore] = useState(false);                  // Upcoming loadings in fetch
     const [pagination, setPagination] = useState({ page: 1, total: 0, hasMore: false })
 
-    const filters = useSelector((state)=> state.filters)
-    const [searchParams, setSearchParams] = useSearchParams();
-    const dispatch = useDispatch();
+    const {filters, apiQueryString} = useEventFilters();
     const activeRequestId = useRef(0);
     // ? Why dont we take useState, it updates quick where useState updates state after function run complete
 
@@ -31,30 +27,23 @@ export default function ExplorePage() {
 
     async function fetchEvents(page = 1, append = false) {
         const thisRequestId = ++activeRequestId.current;
+                                                                // What it Does?
+                                                                // For every run thisId = 1 (InnerScope); activeID += 1(Outerscope)
+                                                                // if thisId =1 but activeID > 1 that fetch will stop
         if (page === 1) {
             setIsLoading(true)
         } else {
             setIsLoadingMore(true)
         }
-        const params = new URLSearchParams();
-        if (filters.format){
-            params.set("format", filters.format);
-        }
-
-        if (filters.isPaid !== ""){
-            params.set("isPaid", String(filters.isPaid))
-        }
-        params.set('page', page);
-        console.log(params.toString());                     // format=hybrid&page=1
+        
         try {
-            const { data: events, pagination } = await api.get(
-                // `/api/events?page=${page}&format=${filters.format}`
-                `/api/events?${params.toString()}`
-            )
-
             if (thisRequestId !== activeRequestId.current){
                 return;
             }
+            const { data: events, pagination } = await api.get(
+                `/api/events?${apiQueryString()}&page=${page}`
+            )
+
             // ? Why this step...when the first useEffect runs thisRequest = current = 1 ... run this function
             // ? next useEffect activerequest is 1 and this becomes 2...cancels this function
             if (append) {
@@ -70,26 +59,12 @@ export default function ExplorePage() {
         setIsLoadingMore(false)
     }
 
-    useEffect(()=>{
-        const urlFormat = searchParams.get("format");
-        const urlIsPaid = searchParams.get("isPaid")
-
-        if (urlFormat){
-            dispatch(setFormat(urlFormat))
-        } else{
-            dispatch(setFormat(""))
-        }
-
-        if (urlIsPaid){
-            dispatch(setEntry(urlIsPaid === "true" ? true : false))
-        } else{
-            dispatch(setEntry(""))
-        }
-    }, [searchParams])
-
-    useEffect(() => {
+    useEffect(() => {                                               // useEffect 01
         fetchEvents();
-    }, [filters.format, filters.isPaid])
+    }, [filters])
+
+    // ! Problem : On start of page both useEffect 01 and 02 will run? how to take only one value to use
+    // SOlution : Race Condition
 
     useEffect(() => {
         if (inView && pagination.hasMore && !isLoading && !isLoadingMore) {

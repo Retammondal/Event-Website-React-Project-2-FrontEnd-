@@ -6,23 +6,31 @@ import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router";
 import { toast } from "sonner";
 
+
+// ? WHAT IS THIS FUNCTION FOR ?
+// Working of Favorite Add button....add/remove to slice(Redux React) and Give Toast regarding that
+
 export function handleFavorite(e, event, dispatch, isFavorite){
   e.preventDefault();
-  dispatch(toggleFavorites(event));                  // passing whole event inside toggleFavorites dispatch
+  dispatch(toggleFavorites(event));                 // passing whole event inside toggleFavorites Function/ dispatch
+                                                    // toggleFavorites -- will handle if it's present will remove other will add
   if (!isFavorite){
     toast.success(`Saved "${event?.title}" to your collection!`)
   } else{
     toast.info(`Removed "${event?.title}" from saved events.`)
   }
-
+  
 }
+
+// ? WHAT IS THIS COMPONENT FOR?
+// All Events list in Grid (used multiple times in page)
 
 export default function EventCard({event}) {
 
   const dispatch = useDispatch();
-  // const state = useSelector((state)=> state.favorites.name)     // state = store; favorites = sliceName or, slice = {name: "..."}
+  // const state = useSelector((state)=> state.favorites.name)                    // state = store; favorites = sliceName or, slice = {name: "..."}
 
-  const isFavorite = useSelector((state)=> state.favorites.items.some(                // if got give True; otherwise give False
+  const isFavorite = useSelector((state)=> state.favorites.items.some(                // If Favorites list, this content present ? True/ False
     (e)=> (e.id || e._id) === (event.id || event._id) 
   ))
 

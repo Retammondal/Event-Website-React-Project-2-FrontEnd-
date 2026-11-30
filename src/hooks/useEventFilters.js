@@ -19,8 +19,11 @@ export function useEventFilters() {
         return {
             format : searchParams.get("format") || "",
             isPaid : searchParams.get("isPaid") === "true" ? true : searchParams.get("isPaid") === "false" ? false : "",
-            category : searchParams.get("category") || ""}
+            category : searchParams.get("category") || "",
+            search : searchParams.get("search") || "",
+            city : searchParams.get("city") || "All"
             // Here as we are getting data from URL it will always be string no Problem
+        }
     }, [searchParams])
 
     // This Function is to Update Parameters
@@ -51,6 +54,12 @@ export function useEventFilters() {
 
         if (filters.category){
             params.set("category", filters.category)
+        }
+        if (filters.search){
+            params.set("search", filters.search)
+        }
+        if (filters.city !== "All"){
+            params.set('city', filters.city)
         }
         return params.toString();
     }

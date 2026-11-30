@@ -36,12 +36,17 @@ export default function ExplorePage() {
             setIsLoadingMore(true)
         }
         
+        let str = [`${apiQueryString()}`, `page=${page}`]
+            .filter(Boolean)                                // Create a query string by combining apiQueryString() and page=${page}, 
+            .join("&")                                      // remove any empty values, and join them with &
+                                                            // * filter(Boolean) is simply removing empty/falsy values before joining them.          
+                                                                                      
         try {
             if (thisRequestId !== activeRequestId.current){
                 return;
             }
             const { data: events, pagination } = await api.get(
-                `/api/events?${apiQueryString()}&page=${page}`
+                `/api/events?${str}`
             )
 
             // ? Why this step...when the first useEffect runs thisRequest = current = 1 ... run this function

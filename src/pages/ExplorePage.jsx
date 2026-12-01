@@ -12,7 +12,11 @@ export default function ExplorePage() {
     const [events, setEvents] = useState([]);
     const [isLoading, setIsLoading] = useState(true);                           // First Time Loading
     const [isLoadingMore, setIsLoadingMore] = useState(false);                  // Upcoming loadings in fetch
-    const [pagination, setPagination] = useState({ page: 1, total: 0, hasMore: false })
+    const [pagination, setPagination] = useState({                              // Pagination Details (Current Page, Total Page, Has more page or not)
+        page: 1, 
+        total: 0, 
+        hasMore: false 
+    })
 
     const {filters, apiQueryString} = useEventFilters();
     const activeRequestId = useRef(0);
@@ -24,7 +28,7 @@ export default function ExplorePage() {
         threshold: 0.5                                         // * threshold = 0.5 means 50% dikhegi toh inView trigger hogi
     });
 
-
+    // * Function to fetch all Events based on all Filters (Taken from Pagination)
     async function fetchEvents(page = 1, append = false) {
         const thisRequestId = ++activeRequestId.current;
                                                                 // What it Does?
@@ -64,8 +68,8 @@ export default function ExplorePage() {
         setIsLoadingMore(false)
     }
 
-    useEffect(() => {                                               // useEffect 01
-        fetchEvents();
+    useEffect(() => {                                               // Fetch the Events only when there is change in filters...
+        fetchEvents();                                              // Keep Filters in useMemo otherwise on every rerender this will run
     }, [filters])
 
     // ! Problem : On start of page both useEffect 01 and 02 will run? how to take only one value to use

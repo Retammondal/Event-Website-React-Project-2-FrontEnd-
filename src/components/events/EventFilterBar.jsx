@@ -1,7 +1,7 @@
 import { useDebounce } from "@/hooks/useDebounce";
 import { useEventFilters } from "@/hooks/useEventFilters";
 import axios from "axios";
-import { ArrowDown, Calendar, Calendar1, ChevronDown, MapPin, X } from "lucide-react";
+import { ArrowDown, Calendar, Calendar1, ChevronDown, MapPin, RotateCcw, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 // ! Currently if i select in-person -- it calls the api and show --> but we need to make it url (website.com/explore&format=in-person)
@@ -26,25 +26,26 @@ const CITIES = [
 ];
 
 export default function EventFilterBar() {
-    const { updateParams, filters } = useEventFilters();
+    const { updateParams, filters, hasActiveFilters, resetFilters } = useEventFilters();
 
-    const [categories, setCategories] = useState([])
+    const [categories, setCategories] = useState([])                                // categories Data Loading from API
     const [isCategoriesLoading, setIsCategoriesLoading] = useState(true)
 
-    const activeFormat = filters.format
-    const activeEntry = String(filters.isPaid)
+    const activeFormat = filters.format                                             // Current Active Data which is in Params 
+    const activeEntry = String(filters.isPaid)                                      // (Filters is also taking data from Current Parameter)
     const activeCategory = filters.category
 
-    const [searchVal, setSearchVal] = useState(filters.search);
-    const debouncedValue = useDebounce(searchVal)
-    // console.log(searchVal, debouncedValue);                  // If we notice searchVal will come immediately but debouncedVal come with a time..
+    const [searchVal, setSearchVal] = useState(filters.search);                     // ? Why this Initial Value?
+                                                                                    // Whenever we will give Search Value to params --> directly show in search bar also
+    const debouncedValue = useDebounce(searchVal)                                   
+
     const isDebouncing = searchVal.trim() !== filters.search.trim()
 
-    // * This Function is to take Format Entries and pass in Slice Storage(Redux React) + Update in Params
+    // * This Function is to take Format Entries and Update in Params
     function handleFormatChange(format) {
         updateParams({ format: format })
     }
-    // * This Function is to take isPaid Entries and pass in Slice Storage(Redux React) + Update in Params
+    // * This Function is to take isPaid Entries and Update in Params
     function handleEntry(entry) {
         updateParams({ isPaid: entry })
     }
@@ -52,8 +53,8 @@ export default function EventFilterBar() {
         updateParams({ category: entry })
     }
     function handleSearch(e) {
-        // e.preventDefault()
-        // updateParams({ search: searchVal.trim() })
+        // e.preventDefault()                                          // ? How only updating the search value to params directly calling the API?
+        // updateParams({ search: searchVal.trim() })                  // Updating search value to params --> filters value updated --> useEffect API Call runs --> apiquerystring runs
     }
     function clearSearch() {
         setSearchVal("");
@@ -63,13 +64,21 @@ export default function EventFilterBar() {
         updateParams({ city: city })
     }
 
+    function handleSorting(e){
+        const [sort, order] = e.target.value.split("_")                 // e.target.value = startDate_asc ==> [startDate,asc]
+        updateParams({ sort , order })
+        // * Note : value is given from Backend and values will given in url and backend will handle that all
+    }
+
     useEffect(() => {
         const trimmedValue = debouncedValue.trim();
         if (trimmedValue !== filters.search) {                       // If not equal to currect search then only fetch Api
             updateParams({ search: debouncedValue.trim() })
         }
 
-    }, [debouncedValue, filters.search])
+    }, [debouncedValue, filters.search])                            // * NOTE : We are updating Search Value & passing into debouncedValue
+                                                                    // But it's not immediately changing the  debounced value -- it changeing the debounced value after a delay
+                                                                    // and after that delay useEffect running and updating the params finally
 
     // * Categories Fetch and Load to useState
     async function fetchCategories() {
@@ -88,9 +97,9 @@ export default function EventFilterBar() {
         fetchCategories()
     }, [])
 
-    // Why the UseMemo; otherwise everytime the categories total will be recalculate on every render which we dont need
-    const totalCategories = useMemo(() => {
-        return categories.reduce((acc, val) => {
+    // Total Categories Number
+    const totalCategories = useMemo(() => {                            // Why the UseMemo; otherwise everytime the categories total 
+        return categories.reduce((acc, val) => {                       // will be recalculate on every render which we dont need
             return acc + val.eventCount || 0
         }, 0)
     }, [categories])
@@ -107,8 +116,8 @@ export default function EventFilterBar() {
                     <form onSubmit={handleSearch}
                     >
                         <input
-                            value={searchVal}
-                            onChange={(e) => setSearchVal(e.target.value)}
+                            value={searchVal}                                                       // Taking the initial value from params
+                            onChange={(e) => setSearchVal(e.target.value)}                          // setting the search Value on every change
                             type="text"
                             name="search"
                             placeholder="Search by topic, category, artist, city, or venue..."
@@ -177,26 +186,34 @@ export default function EventFilterBar() {
                 {/* Sorting Dropdown */}
                 <div className="relative min-w-35">
                     <select
+                    onChange={handleSorting}
                         name="sort"
                         className="w-full px-3 py-2 text-xs font-medium rounded-xl bg-[#FAF9F5] border border-[#DDD9CE] focus:border-[#E65100] outline-none text-stone-800 appearance-none cursor-pointer"
                     >
-                        <option value="startDate_asc">Earliest First</option>
+                        <option value="startDate_asc">Earliest First</option>                   
                         <option value="startDate_desc">Latest First</option>
                         <option value="price_asc">Price: Low to High</option>
                         <option value="price_desc">Price: High to Low</option>
                         <option value="title_asc">Title: A – Z</option>
+                        <option value="title_desc">Title: Z – A</option>
                     </select>
                     <ChevronDown className="w-4 h-4 text-stone-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-xs" />
                 </div>
 
                 {/* Reset Filters CTA */}
+                {
+                    hasActiveFilters && (
                 <button
+                    onClick={resetFilters}
                     type="button"
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition-colors shrink-0 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition-colors shrink-0 cursor-pointer"
                 >
-                    <span>🔄</span>
+                    <RotateCcw className="w-3.5 h-3.5"/>
                     <span>Reset</span>
                 </button>
+
+                    )
+                }
             </div>
 
             {/* Category Suggestions Banner */}
@@ -333,3 +350,8 @@ export default function EventFilterBar() {
         </div>
     );
 }
+
+// ! Issue in City Filter :
+// 1. Capitalize params which should be lowercase
+// 2. updating new params lower string should come in capital case in Select
+// 3. All Location --> params = city=all; but city=all and no city params both are kinda same

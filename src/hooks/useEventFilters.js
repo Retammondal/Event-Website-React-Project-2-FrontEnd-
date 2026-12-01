@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router";
 
 // ! Problem : Till now we are managing filters and updating in lot of positions together -- lot of repetiveness..
 // Everytime we have to update params and then slicer
-// We are giving priority to params --> then to others
+// From now We are giving priority to params --> then to others
 // There is no sense of using and Creating Slice ==> We can directly manage through Params
 
 // Custom Hooks --> This is going to be Single source of truth
@@ -21,12 +21,14 @@ export function useEventFilters() {
             isPaid : searchParams.get("isPaid") === "true" ? true : searchParams.get("isPaid") === "false" ? false : "",
             category : searchParams.get("category") || "",
             search : searchParams.get("search") || "",
-            city : searchParams.get("city") || "All"
+            city : searchParams.get("city") || "All",
+            sort : searchParams.get("sort") || "startDate",
+            order: searchParams.get('order') || "asc"
             // Here as we are getting data from URL it will always be string no Problem
         }
     }, [searchParams])
 
-    // This Function is to Update Parameters
+    // * This Function is to Update Parameters
     // Takes the Input {format : format-Name} ==> updates the Parameter : (?format=format-Name)
     function updateParams(updates) {
         const params = new URLSearchParams(searchParams);
@@ -40,8 +42,7 @@ export function useEventFilters() {
         setSearchParams(params)
     }
     
-    // For setting filters and params
-    // Now, How the Filters will come till now we were taking from SLice but from now we will take from URL Params
+    // * Function for creating dummy params and pass into api call
     function apiQueryString() {
         const params = new URLSearchParams();
         if (filters.format) {
@@ -61,13 +62,38 @@ export function useEventFilters() {
         if (filters.city !== "All"){
             params.set('city', filters.city)
         }
+        if (filters.sort){
+            params.set('sort', String(filters.sort))
+        }
+        if (filters.order){
+            params.set('order', String(filters.order))
+        }
         return params.toString();
     }
+
+    const hasActiveFilters = useMemo(()=>{
+        return Boolean(filters.search
+            || filters.category
+            || filters.city !== "All"
+            || filters.isPaid !== ""
+            || filters.order !== "asc"
+            || filters.sort !== 'startDate'
+            || filters.format
+        )                                  // ? What this Boolean() is doing?
+                                                                        // If filters.search has any value give True; else False
+    }, [filters])
+
+    function resetFilters(){
+        setSearchParams(new URLSearchParams());
+    }
+
 
     return {
         updateParams,
         searchParams,
         filters,
-        apiQueryString
+        apiQueryString,
+        hasActiveFilters,
+        resetFilters
     }
 }

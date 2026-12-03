@@ -15,15 +15,17 @@ export function useEventFilters() {
 
 
     // ? Why we are taking useMemo ==> filters will only create when searchParams changes otherwiise by taking normal Object it's calling infinite api call
-    const filters = useMemo (() => {
+    const filters = useMemo(() => {
         return {
-            format : searchParams.get("format") || "",
-            isPaid : searchParams.get("isPaid") === "true" ? true : searchParams.get("isPaid") === "false" ? false : "",
-            category : searchParams.get("category") || "",
-            search : searchParams.get("search") || "",
-            city : searchParams.get("city") || "All",
-            sort : searchParams.get("sort") || "startDate",
-            order: searchParams.get('order') || "asc"
+            format: searchParams.get("format") || "",
+            isPaid: searchParams.get("isPaid") === "true" ? true : searchParams.get("isPaid") === "false" ? false : "",
+            category: searchParams.get("category") || "",
+            search: searchParams.get("search") || "",
+            city: searchParams.get("city") || "All",
+            sort: searchParams.get("sort") || "startDate",
+            order: searchParams.get('order') || "asc",
+            startDate: searchParams.get('startDate') || null,
+            endDate: searchParams.get('endDate') || null
             // Here as we are getting data from URL it will always be string no Problem
         }
     }, [searchParams])
@@ -41,7 +43,7 @@ export function useEventFilters() {
         })
         setSearchParams(params)
     }
-    
+
     // * Function for creating dummy params and pass into api call
     function apiQueryString() {
         const params = new URLSearchParams();
@@ -53,25 +55,31 @@ export function useEventFilters() {
             params.set("isPaid", String(filters.isPaid))
         }
 
-        if (filters.category){
+        if (filters.category) {
             params.set("category", filters.category)
         }
-        if (filters.search){
+        if (filters.search) {
             params.set("search", filters.search)
         }
-        if (filters.city !== "All"){
+        if (filters.city !== "All") {
             params.set('city', filters.city)
         }
-        if (filters.sort){
+        if (filters.sort) {
             params.set('sort', String(filters.sort))
         }
-        if (filters.order){
+        if (filters.order) {
             params.set('order', String(filters.order))
+        }
+        if (filters.startDate) {
+            params.set("startDate", filters.startDate);
+        }
+        if (filters.endDate) {
+            params.set("endDate", filters.endDate);
         }
         return params.toString();
     }
 
-    const hasActiveFilters = useMemo(()=>{
+    const hasActiveFilters = useMemo(() => {
         return Boolean(filters.search
             || filters.category
             || filters.city !== "All"
@@ -79,11 +87,13 @@ export function useEventFilters() {
             || filters.order !== "asc"
             || filters.sort !== 'startDate'
             || filters.format
+            || filters.startDate
+            || filters.endDate
         )                                  // ? What this Boolean() is doing?
-                                                                        // If filters.search has any value give True; else False
+        // If filters.search has any value give True; else False
     }, [filters])
 
-    function resetFilters(){
+    function resetFilters() {
         setSearchParams(new URLSearchParams());
     }
 

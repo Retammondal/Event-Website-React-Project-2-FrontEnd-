@@ -25,7 +25,7 @@ const favoriteSlice = createSlice({
         },
         clearFavorites(state) {
             state.items = []
-            localStorage.clear("eventsphere-favorites")
+            localStorage.removeItem("eventsphere-favorites");
         }
     }
 })

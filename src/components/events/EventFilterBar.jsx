@@ -94,17 +94,15 @@ export default function EventFilterBar() {
         // * Note : value is given from Backend and values will given in url and backend will handle that all
     }
 
-    function clearSearch() {
-        setSearchVal("");
-    }
-    /*
-    ! Do we really need that? I don't think so...
+    // function clearSearch() {
+    //     setSearchVal("");
+    // }
+    
+    
     useEffect(() => {
-        if (filters.search !== searchVal && filters.search === "") {
-            setSearchVal("");
-        }
+            setSearchVal(filters.search);
     }, [filters.search]);
-    */
+    
 
     function handleRangeSelect(_, triggerDate) {
         if (!triggerDate) {                               // if TriggerDate is not valid 
@@ -331,7 +329,8 @@ export default function EventFilterBar() {
                         )}
                         {searchVal && (
                             <button
-                                onClick={clearSearch}
+                                // onClick={clearSearch}
+                                onClick={()=>updateParams({search : ""})}
                                 type="button"
                                 aria-label="Clear search"
                                 className="text-stone-400 hover:text-stone-700 transition-colors p-0.5 rounded cursor-pointer"
@@ -541,7 +540,7 @@ export default function EventFilterBar() {
                         <button
                             onClick={() => {
                                 // clearFilterDates()
-                                clearSearch()
+                                // clearSearch()
                                 resetFilters()
                             }}
                             type="button"

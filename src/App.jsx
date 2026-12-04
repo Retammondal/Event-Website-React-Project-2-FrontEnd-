@@ -13,6 +13,7 @@ import { Toaster } from 'sonner'
 import FavoritesPage from './pages/FavoritesPage'
 import ExplorePage from './pages/ExplorePage'
 import ProfilePage from './pages/ProfilePage'
+import DashboardPage from './pages/DashboardPage'
 
 // ! Problem : Due to Route as No Reload, if we switch to another page it stays in same position rather than going to Top
 // * Solution : It's give the solution to when new page loads it goes to Top
@@ -41,6 +42,7 @@ function App() {
           <Route path="/favorites" element={<FavoritesPage/>} />
           <Route path="/explore" element={<ExplorePage/>} />
           <Route path="/profile" element={<ProfilePage/>} />
+          <Route path="/dashboard" element={<DashboardPage/>} />
 
           <Route path="*" element={<NotFound/>} />
         </Routes>

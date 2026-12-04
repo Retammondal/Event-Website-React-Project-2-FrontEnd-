@@ -3,8 +3,8 @@ import { useEventFilters } from "@/hooks/useEventFilters";
 import axios from "axios";
 import { ArrowDown, Calendar, Calendar1, ChevronDown, MapPin, RotateCcw, X } from "lucide-react";
 import { DayPicker, formatWeekdayName } from "react-day-picker";
-import { useEffect, useMemo, useState } from "react";
-import { format, parseISO } from "date-fns";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { addDays, addMonths, endOfMonth, format, isDate, isSaturday, nextSaturday, parseISO, startOfMonth } from "date-fns";
 
 // ! Currently if i select in-person -- it calls the api and show --> but we need to make it url (website.com/explore&format=in-person)
 // ? How to do that? --> update the url using URLSearchParams and useSearchParams
@@ -56,6 +56,18 @@ export default function EventFilterBar() {
         to: filters.endDate ? parseISO(filters.endDate) : undefined                                         // range is giving to Date-Picker (Which need parse format)
     })
 
+    // ? Why this useEffect needed?
+    // b/c when we update the params...range is not auto updating --> Now we can also remove 'clearFilterDates' function which was explicitly setting range
+    useEffect(()=>{
+        setRange({
+            from: filters.startDate ? parseISO(filters.startDate) : undefined,                                         // range is giving to Date-Picker (Which need parse format)
+            to: filters.endDate ? parseISO(filters.endDate) : undefined                                         // range is giving to Date-Picker (Which need parse format)
+        })
+    }, [filters.startDate, filters.endDate])
+
+    const datePickerRef = useRef(null);
+    const [isMobile, setIsMobile] = useState(false)
+
     // * This Function is to take Format Entries and Update in Params
     function handleFormatChange(format) {
         updateParams({ format: format })
@@ -71,21 +83,7 @@ export default function EventFilterBar() {
         // e.preventDefault()                                          // ? How only updating the search value to params directly calling the API?
         // updateParams({ search: searchVal.trim() })                  // Updating search value to params --> filters value updated --> useEffect API Call runs --> apiquerystring runs
     }
-    function clearSearch() {
-        setSearchVal("");
-        setRange({from : undefined, to: undefined})
-        updateParams({ 
-            format: "",
-            isPaid: "",
-            category: "",
-            search: "",
-            city: "",
-            sort: "",
-            order: "",
-            startDate: "",
-            endDate: ""
-        })
-    }
+
     function handleChangeCity(city) {
         updateParams({ city: city })
     }
@@ -95,6 +93,18 @@ export default function EventFilterBar() {
         updateParams({ sort, order })
         // * Note : value is given from Backend and values will given in url and backend will handle that all
     }
+
+    function clearSearch() {
+        setSearchVal("");
+    }
+    /*
+    ! Do we really need that? I don't think so...
+    useEffect(() => {
+        if (filters.search !== searchVal && filters.search === "") {
+            setSearchVal("");
+        }
+    }, [filters.search]);
+    */
 
     function handleRangeSelect(_, triggerDate) {
         if (!triggerDate) {                               // if TriggerDate is not valid 
@@ -145,10 +155,10 @@ export default function EventFilterBar() {
         console.log(nextRange);
     }
 
-    function clearFilterDates() {
-        setRange({ from: undefined, to: undefined })
-        updateParams({ startDate: null, endDate: null });
-    }
+    // function clearFilterDates() {
+    //     setRange({ from: undefined, to: undefined })
+    //     updateParams({ startDate: null, endDate: null });
+    // }
 
     useEffect(() => {
         const trimmedValue = debouncedValue.trim();
@@ -156,7 +166,7 @@ export default function EventFilterBar() {
             updateParams({ search: debouncedValue.trim() })
         }
 
-    }, [debouncedValue, filters.search])                            // * NOTE : We are updating Search Value & passing into debouncedValue
+    }, [debouncedValue])                            // * NOTE : We are updating Search Value & passing into debouncedValue
     // But it's not immediately changing the  debounced value -- it changeing the debounced value after a delay
     // and after that delay useEffect running and updating the params finally
 
@@ -183,6 +193,116 @@ export default function EventFilterBar() {
             return acc + val.eventCount || 0
         }, 0)
     }, [categories])
+
+
+    function applyPreset(id) {
+        const today = new Date()
+
+        /* 
+        let nextRange
+        if (id === "today") {
+            nextRange = { from: today, to: today }
+        }
+
+        if (id === "weekend") {
+            const sat = isSaturday(today) ? today : nextSaturday(today);
+            // console.log(sat);           // will give next saturday if today is not saturday e.g. Sat Dec 05 2026 20:59:43 GMT+0530
+            const sun = addDays(sat, 1)
+            nextRange = { from: sat, to: sun }
+        }
+
+        if (id === "week") {
+            nextRange = { from: today, to: addDays(today, 7) }
+        }
+
+        if (id === "month") {
+            nextRange = { from: today, to: endOfMonth(today) }                 // endOfMonth method gives last date to this month
+        }
+
+        if (id === "nextMonth") {
+            const nextMonth = addMonths(today, 1)
+            nextRange = { from: startOfMonth(nextMonth), to: endOfMonth(nextMonth) }
+        }
+
+        setRange({ from: nextRange.from, to: nextRange.to })
+        updateParams({
+            startDate: format(nextRange.from, "yyyy-MM-dd"),
+            endDate: format(nextRange.to, "yyyy-MM-dd")
+        })
+        */
+
+        // SHORT METHOD
+        const presets = {
+            today: () => {
+                return { from: today, to: today }
+            },
+            weekend: () => {
+                const sat = isSaturday(today) ? today : nextSaturday(today);
+                // console.log(sat);           // will give next saturday if today is not saturday e.g. Sat Dec 05 2026 20:59:43 GMT+0530
+                const sun = addDays(sat, 1)
+                return { from: sat, to: sun }
+            },
+            week: () => ({ from: today, to: addDays(today, 7) }),
+            month: () => ({ from: today, to: endOfMonth(today) }),
+            nextMonth: () => {
+                const nextMonth = addMonths(today, 1)
+                return { from: startOfMonth(nextMonth), to: endOfMonth(nextMonth) }
+            }
+        }
+
+        const rangeFun = presets[id];
+        if (!rangeFun) return;
+
+        const { from, to } = rangeFun()
+
+        setRange({ from, to })
+        updateParams({
+            startDate: format(from, "yyyy-MM-dd"),
+            endDate: format(to, "yyyy-MM-dd")
+        })
+        setIsDatePickerOpen(false)
+
+    }
+
+    function dateLabel() {
+        const from = range?.from
+        const to = range?.to
+        if (!from) return "Filter by Date";               // NO date is Selected
+        if (from && to && from === to) {             // Only from date selected(SIngle day)
+            return format(range.from, "MMM dd, yyyy")
+        }
+        return `${format(from, "MMM dd")}-${format(to, "MMM dd, yyyy")}`
+
+    }
+
+    useEffect(()=>{
+        if (!isDatePickerOpen) return;              // if DatePicker is not opened...we dont need this func
+
+        function closeDatePicker(e){
+            // console.log(e.target);
+            // console.log(datePickerRef.current.contains(e.target));          // if the e.target(where i am clicking containing in date picker reference div (True/False))
+
+            if (!datePickerRef.current.contains(e.target)){
+                setIsDatePickerOpen(false)
+            }
+        }
+        document.addEventListener('click', closeDatePicker)
+
+    }, [isDatePickerOpen])
+
+    useEffect(()=>{
+        // console.log(window.innerWidth);             // innerWidth = Actual Viewport; OuterWidth = Whole Screen Port
+
+        function checkMobile(){
+            // console.log(window.innerWidth < 640);            // true/false
+            setIsMobile(window.innerWidth < 640)
+        }
+        checkMobile();                                  // when component mounts it takes it
+
+        window.addEventListener('resize', checkMobile)      // if resize done then this will happen
+
+        return ()=> window.removeEventListener('resize',checkMobile)
+    },[])                       // in dependency array giving window.innerWidth will not work it's not states 😅
 
     return (
         <div className="space-y-4">
@@ -252,15 +372,29 @@ export default function EventFilterBar() {
                 </div>
 
                 {/* Date Filter */}
-                <div className="relative">
+                <div className="relative min-w-35" ref={datePickerRef}>
                     <button
-                        onClick={() => setIsDatePickerOpen(prev => !prev)}
                         type="button"
-                        className="flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-xl border transition-all cursor-pointer select-none bg-[#FAF9F5] border-[#DDD9CE] text-stone-700 hover:bg-stone-100"
+                        onClick={() => setIsDatePickerOpen((prev) => !prev)}
+                        className={`w-full sm:w-auto flex items-center justify-between sm:justify-start gap-2 px-3.5 py-2 text-xs font-medium rounded-xl border transition-all cursor-pointer select-none ${range?.from
+                            ? "bg-orange-50 border-orange-200 text-[#C2410C]"
+                            : "bg-[#FAF9F5] border-[#DDD9CE] text-stone-700 hover:bg-stone-100"
+                            }`}
                     >
-                        <Calendar1 className="w-4 h-4" />
-                        <span>Filter by Date</span>
-                        <ChevronDown className="w-4 h-4 text-stone-400 text-xs" />
+                        <Calendar className=" w-4 h-4 absolute  left-3 top-1/2 -translate-y-1/2 pointer-events-none text-xs" />
+                        <span className="w-full pl-8 pr-7">{dateLabel()}</span>
+                        {range.from ? (
+                            <X
+                                className=" hover:text-rose-600 w-4 h-4 absolute z-100 right-3 top-1/2 -translate-y-1/2  text-xs"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    // clearFilterDates();
+                                    updateParams({startDate : null, endDate : null})
+                                }}
+                            />
+                        ) : (
+                            <ChevronDown className=" w-4 h-4 z-100 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-xs" />
+                        )}
                     </button>
                     {
                         isDatePickerOpen && (
@@ -296,7 +430,7 @@ export default function EventFilterBar() {
                                         {/* Dual-Month Airbnb-style DayPicker */}
                                         <div className="flex justify-center overflow-x-auto py-1">
                                             <DayPicker
-                                                numberOfMonths={2}                  // Props how much Months will be shown
+                                                numberOfMonths={isMobile ? 1 : 2}                  // Props how much Months will be shown
                                                 navLayout="around"
                                                 mode="range"
                                                 disabled={{ before: new Date() }}                // disabled before today's date
@@ -333,6 +467,7 @@ export default function EventFilterBar() {
                                                 <button
                                                     key={p.id}
                                                     type="button"
+                                                    onClick={() => applyPreset(p.id)}
                                                     className="p-3.5 rounded-2xl border border-[#E0DCCF] hover:border-stone-900 bg-[#FAF9F5] hover:bg-white text-left transition-all cursor-pointer group shadow-2xs hover:shadow-xs"
                                                 >
                                                     <div className="text-xs font-bold text-stone-800 group-hover:text-black">
@@ -350,14 +485,18 @@ export default function EventFilterBar() {
                                 {/* Popover Footer */}
                                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-3 sm:pt-4 mt-3 border-t border-[#F2EFE8]">
                                     <div className="text-xs text-stone-600 font-medium">
-                                        1. Click on a start date
+                                        {!range.from
+                                            ? "Click on a Start Date"
+                                            : range?.from === range?.to
+                                                ? `Selected: ${format(range.from, "MMM dd, yyyy")}`
+                                                : `${format(range.from, "MMM dd, yyyy")} - ${format(range.to, "MMM dd, yyyy")}`}
                                     </div>
                                     <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-3">
                                         {
                                             range.from && (
                                                 <button
                                                     type="button"
-                                                    onClick={clearFilterDates}
+                                                    onClick={()=>updateParams({startDate : null, endDate: null})}
                                                     className="text-xs text-stone-600 hover:text-stone-900 font-semibold cursor-pointer underline underline-offset-4"
                                                 >
                                                     Clear dates
@@ -401,8 +540,9 @@ export default function EventFilterBar() {
                     hasActiveFilters && (
                         <button
                             onClick={() => {
-                                resetFilters()
+                                // clearFilterDates()
                                 clearSearch()
+                                resetFilters()
                             }}
                             type="button"
                             className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition-colors shrink-0 cursor-pointer"

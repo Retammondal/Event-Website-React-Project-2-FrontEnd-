@@ -95,6 +95,18 @@ export function useEventFilters() {
 
     function resetFilters() {
         setSearchParams(new URLSearchParams());
+        // setRange({ from: undefined, to: undefined })
+        // updateParams({
+        //     format: "",
+        //     isPaid: "",
+        //     category: "",
+        //     search: "",
+        //     city: "",
+        //     sort: "",
+        //     order: "",
+        //     startDate: "",
+        //     endDate: ""
+        // })
     }
 
 

@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button'
-import { Bookmark, Calendar, Compass, Menu, PlusCircle, Search, Sparkles, User, X } from 'lucide-react'
+import { Bookmark, Calendar, Compass, LayoutDashboard, LogOut, Menu, PlusCircle, Search, Sparkles, Ticket, User, X } from 'lucide-react'
 import React, { useState } from 'react'
 import { useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router'
@@ -8,10 +8,14 @@ function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   // console.log(isMobileMenuOpen);
 
-  const favorites = useSelector((state)=> state.favorites.items)
+  const favorites = useSelector((state) => state.favorites.items)
   const [searchQuery, setSearchQuery] = useState("")
   const navigate = useNavigate()          // If want to give page link we use Link but if we want logic use useNavigate Hook
-  function handleFormSubmit(e){
+  const isAuthenticated = true;           // Authenticated/ logged in or not (Dummy Data)
+  const [userDropDownMenu, setUserDropDownMenu] = useState(false)         // dropdown menu state
+
+
+  function handleFormSubmit(e) {
     e.preventDefault();
     navigate(`/explore?search=${encodeURIComponent(searchQuery)}`)
     setSearchQuery("")
@@ -80,15 +84,15 @@ function Navbar() {
 
         {/* Form Search  */}
         <div className="hidden lg:flex items-center gap-3 flex-1 max-w-sm mx-6 relative">
-          <form 
-          action="" 
-          className="w-full relative"
-          onSubmit={(e)=>handleFormSubmit(e)}>
+          <form
+            action=""
+            className="w-full relative"
+            onSubmit={(e) => handleFormSubmit(e)}>
             <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
-              onChange={(e)=>setSearchQuery(e.target.value)}
+              onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search categories, events, venues..."
               className="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-white border border-[#DDD9CE] focus:border-[#E65100] focus:ring-2 focus:ring-[#E65100]/20 text-[#222] placeholder-stone-400 outline-none transition-all shadow-xs"
             />
@@ -109,11 +113,98 @@ function Navbar() {
             </Link>
           </Button>
 
-          <div className="flex items-center gap-2">
-            <span className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 text-stone-600 border border-[#DDD9CE] select-none shadow-xs">
-              Coming Soon
-            </span>
-          </div>
+          {isAuthenticated ? (
+            // <h1>Logged In</h1>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setUserDropDownMenu((prev) => !prev)}
+                className="flex items-center gap-2.5 p-1.5 rounded-2xl hover:bg-black/5 transition-colors cursor-pointer select-none"
+              >
+                <img
+                  src="https://api.dicebear.com/7.x/initials/svg?seed=John%20Doe"
+                  alt="John Doe"
+                  className="w-8 h-8 rounded-full object-cover border border-[#DDD9CE]"
+                />
+                <div className="text-left hidden xl:block">
+                  <p className="text-xs font-semibold text-[#111] leading-none">
+                    John
+                  </p>
+                  <p className="text-[10px] text-stone-500 capitalize">User</p>
+                </div>
+              </button>
+              {userDropDownMenu && (
+                // <h1>Drop Down Menu</h1>
+                // * onMouseLeave() --> What it does? => When mouse leaves UserDropDownMenu set to 'false'
+                <div onMouseLeave={() => setUserDropDownMenu(false)} className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-float border border-[#EBE8DF] py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                  <div className="px-4 py-2.5 border-b border-[#F2EFE8]">
+                    <p className="text-xs font-bold text-[#111] truncate">
+                      John Doe
+                    </p>
+                    <p className="text-[11px] text-stone-500 truncate">
+                      john.doe@example.com
+                    </p>
+                    {/* <div className="mt-1">
+                      <Badge variant="amber" size="sm" dot>
+                        User
+                      </Badge>
+                    </div> */}
+                  </div>
+
+                  <div className="py-1">
+                    <Link
+                      to="/profile"
+                      onClick={() => setUserDropDownMenu(false)}
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs text-stone-700 hover:bg-stone-50 hover:text-[#111]"
+                    >
+                      <User className="w-4 h-4 text-stone-400" />
+                      <span>My Profile</span>
+                    </Link>
+
+                    <Link
+                      to="/dashboard"
+                      onClick={() => setUserDropDownMenu(false)}
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs text-stone-700 hover:bg-stone-50 hover:text-[#111]"
+                    >
+                      <LayoutDashboard className="w-4 h-4 text-stone-400" />
+                      <span>Management Portal</span>
+                    </Link>
+
+                    <Link
+                      to="/my-registrations"
+                      onClick={() => setUserDropDownMenu(false)}
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs text-stone-700 hover:bg-stone-50 hover:text-[#111]"
+                    >
+                      <Ticket className="w-4 h-4 text-stone-400" />
+                      <span>My Tickets & Passes</span>
+                    </Link>
+
+                    <Link
+                      to="/schedule"
+                      onClick={() => setUserDropDownMenu(false)}
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs text-stone-700 hover:bg-stone-50 hover:text-[#111]"
+                    >
+                      <Calendar className="w-4 h-4 text-stone-400" />
+                      <span>My Itinerary</span>
+                    </Link>
+                  </div>
+
+                  <div className="pt-1 border-t border-[#F2EFE8]">
+                    <button
+                      type="button"
+                      onClick={() => setUserDropDownMenu(false)}
+                      className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 text-left cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <h1>Not Logged In</h1>
+          )}
         </div>
 
 
@@ -135,7 +226,7 @@ function Navbar() {
       </div>
 
       {/* IN Smaller Screen If we click on Menu wee will get this  */}
-      
+
       {isMobileMenuOpen && (
         <div className='md:hidden border-t border-[#EBE8DF] bg-[#FAF9F5] px-4 pt-3 pb-6 space-y-4'>
           <form action="" className="relative">
@@ -206,3 +297,5 @@ function Navbar() {
 export default Navbar
 // * Concept : About Using useState for Mobile Menu toggling
 // ? Button = asChild using as Slot (Radix UI) in 'Host Event'
+
+// ! Bug : On Profile User Icon if we go to other it will still be there?
